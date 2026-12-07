@@ -1,0 +1,26 @@
+name: CSA database health
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe every fourth UTC day or on manual dispatch
+        env:
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
+          EVENT_NAME: ${{ github.event_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          day=$(( $(date -u +%s) / 86400 ))
+          if [[ "$EVENT_NAME" == "schedule" ]] && (( day % 4 != 0 )); then exit 0; fi
+          [[ "$HEALTH_URL" == https://* ]]
+          body=$(curl --proto '=https' --fail --silent --show-error \
+            --connect-timeout 5 --max-time 15 --retry 3 --retry-all-errors "$HEALTH_URL")
+          jq -e '.ok == true' <<< "$body"
