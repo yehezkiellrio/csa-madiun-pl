@@ -770,3 +770,21 @@ dd {
     width: 100%;
   }
 }
+
+.admin-login { max-width:430px; margin:6vh auto; }
+.admin-login>svg {color:var(--blue); margin-bottom:18px}
+.admin-login h1 {font-size:32px}
+.admin-login form,.admin form,.adminbody {display:grid;gap:14px}
+.adminbody{border:0;min-width:0;padding:0;margin:14px 0}
+.adminbody>.panel{min-width:0}
+.admin .panel>.primary,.admin .tablewrap,.admin details,.admin .sheet h2,.admin .sheet form{margin-block:12px}
+.admin label.drop{display:block;text-align:center;padding:22px 14px;margin:16px 0;border:1px dashed var(--blue);background:var(--soft);border-radius:14px;color:var(--blue)}
+.drop input{font-size:14px;cursor:pointer;max-width:360px;margin:9px auto 0}
+.admin button:disabled,.admin-login button:disabled,.admin fieldset:disabled button{opacity:.55;cursor:default}
+.admin ul{list-style:disc;padding-left:22px}.admin details{max-height:260px;overflow:auto}
+.photo-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.photo-row .mini{width:48px;height:48px}.photo-row>div:nth-child(2){flex:1;min-width:105px}
+.pick-photo{position:relative;cursor:pointer}.pick-photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.pick-photo:focus-within{outline:2px solid var(--blue)}
+.admin .sheet label.switch{justify-content:flex-start}
+.admin .sheet{max-height:86dvh;overflow:auto}.admin .sheetbody{display:block}

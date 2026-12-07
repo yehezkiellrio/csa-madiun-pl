@@ -47,7 +47,12 @@ export function photo(path: string | null) {
   return (
     (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "") +
     "/storage/v1/object/public/product-images/" +
-    path.split("/").map(encodeURIComponent).join("/")
+    path
+      .replace(/\?v=\d+$/, "")
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/") +
+    (path.match(/\?v=\d+$/)?.[0] ?? "")
   );
 }
 export function Photo({ p }: { p: Product }) {

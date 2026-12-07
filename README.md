@@ -1,6 +1,23 @@
-# CSA Madiun · Master Pricelist · Phase 2
+# CSA Madiun · Master Pricelist · Phase 3
 
-Katalog publik tersedia di `/`, program brand di `/promo`, dan kalkulator di `/kalkulator`. Halaman `/login` disiapkan untuk Phase 3.
+Katalog publik tersedia di `/`, program brand di `/promo`, dan kalkulator di `/kalkulator`. Admin masuk melalui `/login` dan mengelola katalog di `/admin`.
+
+## Aktivasi panel admin
+
+Pada proyek Phase 1/2, jalankan **supabase/phase3-admin.sql** di SQL Editor sebelum memakai panel. Migrasi tambahan ini dapat dijalankan ulang. Untuk proyek baru, urutannya schema.sql, pembuatan akun email/password terkonfirmasi, register-admin.sql, lalu phase3-admin.sql. Gunakan akun yang terdaftar sebagai admin. Aplikasi memakai publishable key dengan RLS dan pemeriksaan is_catalog_admin().
+
+### Update bulanan
+
+1. Di Sync Excel, unduh Export Master Excel. Ketiga sheet menyertakan header sekalipun kosong. Simpan kode SKU sebagai teks agar nol di depan terjaga. Harga granit menggunakan Rp/m² dan conversion_factor menggunakan m²/dus sesuai SKU. Contoh 80×80 standar adalah 1,92 sedangkan kode -4 adalah 2,56.
+2. Ubah nilai sel, lalu pilih atau tarik satu .xlsx. Tanggal boleh berupa tanggal Excel atau YYYY-MM-DD. Isi diskon bertingkat sebagai teks, misalnya 45+10+3,5. Simpan hasil rumus Excel sebagai nilai sebelum impor. Kolom opsional yang dihilangkan mempertahankan nilai lama, sedangkan sel opsional yang dikosongkan menghapus nilainya. Kunci dan kolom wajib tetap harus tersedia.
+3. Periksa jumlah valid, baru, berubah, dan sama. Semua kesalahan harus diperbaiki sebelum Commit ke Database. Hanya perubahan yang dikirim, per batch maksimal 100 baris. PostgreSQL menerapkan produk, tier, lalu promo dalam satu transaksi. Jika salah satu baris sudah berubah sejak preview, seluruh commit dibatalkan. Muat workbook kembali untuk membandingkan dengan data terbaru.
+4. Sepuluh riwayat terakhir menampilkan hasil. Jika browser ditutup saat mengirim batch, batalkan job yang masih running lewat riwayat lalu ulangi preview. Baris yang tidak ada di workbook tidak dihapus. Gunakan is_active=FALSE untuk menonaktifkan. Hapus Data Demo hanya menghapus produk dan promo dengan awalan DEMO- serta tier terkait.
+
+### Foto dan edit cepat
+
+Nama file massal mengikuti SKU atau salah satu alias yang dipisahkan garis miring. File yang ambigu atau menargetkan SKU yang sama ditandai untuk ditinjau. Pilih gambar yang bisa dibaca browser. Foto dikonversi ke WebP hingga 1200 px dan 0,15 MB sebelum disimpan. Jalankan ulang file yang gagal melalui tombol upload. Jika pengunggahan file berhasil tetapi pembaruan tautan database gagal, ulangi upload untuk menyelesaikan penautan. Hapus Foto melepas tautan dan menghapus objek kanonis milik SKU tersebut. Objek eksternal tetap berada di sumbernya.
+
+Tab Edit produk memuat juga SKU nonaktif dan memungkinkan harga promo nol. Tab Contekan promo mendukung periode terbuka, minimum order, bonus dan penonaktifan program.
 
 ## Menjalankan aplikasi
 
