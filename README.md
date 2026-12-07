@@ -1,32 +1,16 @@
-# CSA Madiun sales pricelist · Phase 1
+# CSA Madiun · Master Pricelist · Phase 2
 
-Next.js 16 App Router, TypeScript, Tailwind CSS 4 and Supabase. The only application route in this release is GET /api/health. The proxy protects the future /admin route tree. Tailwind's PostCSS plugin is configured for the first UI phase.
+Katalog publik tersedia di `/`, program brand di `/promo`, dan kalkulator di `/kalkulator`. Halaman `/login` disiapkan untuk Phase 3.
 
-## Source tree
+## Menjalankan aplikasi
 
-```text
-csa-pricelist/
-├── .github/workflows/keep-alive.yml
-├── .gitignore
-├── app/api/health/route.ts
-├── lib/
-│   ├── pricing.ts
-│   ├── types.ts
-│   └── supabase/
-│       ├── client.ts
-│       ├── config.ts
-│       └── server.ts
-├── supabase/
-│   ├── schema.sql
-│   └── register-admin.sql
-├── tests/pricing.test.ts
-├── package.json
-├── package-lock.json
-├── postcss.config.mjs
-├── proxy.ts
-├── tsconfig.json
-└── README.md
-```
+Gunakan Node 24. Isi `.env.local` dengan NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY dari proyek Supabase. Jika database Phase 1 sudah tersedia, gunakan langsung. Untuk database baru, jalankan supabase/schema.sql satu kali. Di database uji, jalankan supabase/seed-sample.sql untuk memasukkan enam produk dan dua program ilustrasi. Menjalankan seed kembali memperbarui baris DEMO dan periode promonya.
+
+Letakkan logo resmi di public/csa-logo.svg dan public/csa-logo.png. PNG juga digunakan sebagai favicon. Tanpa aset tersebut, header menampilkan ikon. Semua SKU contoh mulai tanpa foto. Untuk mencoba zoom, isi products.image_path dengan path objek dalam bucket product-images atau URL HTTPS gambar.
+
+Jalankan npm ci kemudian npm run dev. Uji /?division=D2, /?brand=Volk dan /kalkulator?sku=DEMO-GR60. Pada kalkulator pilih tier **1 Rit**, satuan **Dus** dan jumlah **336** untuk memperoleh 483,84 m² dan subtotal Rp38.465.280. Syarat tier dipilih oleh sales. Untuk verifikasi produksi gunakan npm test, npm run typecheck, dan npm run build.
+
+Data diambil lewat server client readonly. Pilihan filter dan tampilan disimpan pada URL. Perhitungan, salin penawaran, dan pergantian tema berjalan di perangkat. Kalkulator manual dapat dibuka langsung tanpa SKU.
 
 ## Start a fresh project
 
