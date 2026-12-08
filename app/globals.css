@@ -839,3 +839,62 @@ dd {
   .advanced-filters.expanded { display: grid; margin-top: 9px; }
   .results { margin: 8px 0; }
 }
+
+.stock-heading { margin: 12px 0 16px; }
+.stock-heading p { margin-top: 5px; color: var(--muted); font-size: 13px; }
+.stock-heading .stock-warning, .stock-warning {
+  margin-top: 10px;
+  color: var(--amber);
+  background: var(--amberbg);
+  border-radius: 9px;
+  padding: 8px 11px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.stock-controls { display: grid; gap: 12px; padding: 12px 16px; }
+.stock-controls .search {
+  width: 100%;
+  background: var(--field);
+  border: 1px solid var(--line);
+}
+.stock-controls .search svg { flex: none; }
+.stock-results { color: var(--muted); font-size: 13px; margin: 10px 0 8px; }
+.stock-cards { display: grid; gap: 7px; list-style: none; margin: 0; padding: 0; }
+.stock-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.stock-item { flex: 1; min-width: 0; }
+.stock-item .meta:first-child { color: var(--blue); font-weight: 650; }
+.stock-item h3 { font-size: 16px; line-height: 1.24; }
+.stock-quantity { max-width: 50%; padding: 4px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+.stock-quantity strong { display: block; font-size: clamp(19px, 3vw, 24px); line-height: 1.1; }
+.stock-quantity small { color: var(--muted); font-size: 11px; }
+.stock-quantity.thin { border-radius: 8px; background: var(--amberbg); }
+.stock-quantity.thin strong { color: var(--amber); }
+.stock-import-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.stock-import-stats > div {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 8px 12px;
+  background: var(--field);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.stock-import-stats dt { font-size: 12px; color: var(--muted); }
+.stock-import-stats dd { margin: 3px 0 0; text-align: left; }
+.stock-preview .primary { margin-top: 12px; }
+.stock-preview h3 { overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  .stock-heading h1 { font-size: 28px; }
+  .stock-controls { gap: 8px; padding: 9px; }
+  .stock-card { padding: 8px 10px; }
+  .stock-quantity { padding-inline: 6px; }
+}

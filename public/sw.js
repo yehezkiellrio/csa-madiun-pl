@@ -1,8 +1,8 @@
 /* Public sales shell only. Auth, API, RSC and mutation requests pass through. */
 const PREFIX = "csa-sales-";
-const SHELL = PREFIX + "shell-v4.1";
+const SHELL = PREFIX + "shell-v5.0";
 const IMAGES = PREFIX + "photos-v1";
-const routes = ["/", "/promo", "/kalkulator"];
+const routes = ["/", "/promo", "/kalkulator", "/stok"];
 const requiredArtwork = [
   "/pwa-icon/192",
   "/pwa-icon/512",

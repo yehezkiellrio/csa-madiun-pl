@@ -2,6 +2,8 @@ import "server-only";
 import { createClient } from "./supabase/server";
 import type { ProductWithTiers, PromoSummary } from "./types";
 
+import { stockMetaColumns, type StockDB, type StockItem } from "./stock";
+
 const PAGE_SIZE = 1000;
 
 async function pages<T>(
@@ -54,4 +56,32 @@ export async function summaries() {
       .order("promo_code")
       .range(offset, offset + PAGE_SIZE - 1),
   );
+}
+
+export async function stockSnapshot() {
+  const db = await createClient<StockDB>("readonly");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { data: stockMeta, error } = await db
+      .from("stock_meta")
+      .select(stockMetaColumns)
+      .eq("id", 1)
+      .maybeSingle();
+    if (error) throw error;
+    if (!stockMeta) return { stocks: [], stockMeta };
+
+    // A replacement can commit between HTTP requests. Read only the import
+    // described by the metadata and retry if it disappeared during pagination.
+    const stocks = await pages<StockItem>((offset) =>
+      db
+        .from("stock_onhand")
+        .select("*", offset === 0 ? { count: "exact" } : {})
+        .eq("updated_at", stockMeta.updated_at)
+        .order("brand_name")
+        .order("stock_name")
+        .order("stock_code")
+        .range(offset, offset + PAGE_SIZE - 1),
+    );
+    if (stocks.length === stockMeta.row_count) return { stocks, stockMeta };
+  }
+  throw new Error("Data stok berubah saat dibaca. Coba lagi.");
 }

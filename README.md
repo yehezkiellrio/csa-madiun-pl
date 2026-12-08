@@ -1,18 +1,26 @@
-# CSA Madiun · Master Pricelist · Phase 4
+# CSA Madiun · Master Pricelist · Phase 5
 
-Katalog publik tersedia di `/`, program brand di `/promo`, dan kalkulator di `/kalkulator`. Admin masuk melalui `/login` dan mengelola katalog di `/admin`.
+Katalog publik tersedia di `/`, program brand di `/promo`, kalkulator di `/kalkulator`, dan stok gudang di `/stok`. Admin masuk melalui `/login` dan mengelola katalog di `/admin`.
 
 ## Katalog offline di HP
 
-Buka Katalog, Promo, atau Kalkulator melalui HTTPS ketika perangkat masih online. Aplikasi mengambil snapshot publik dari `/api/catalog` dan menyimpan produk, tier harga, serta program promo ke IndexedDB. Bar di bawah header menampilkan waktu snapshot dalam WIB. Tombol **Simpan / Update Offline** mengambil data terbaru. Jika browser membatasi penyimpanan, bar menampilkan **Tersedia selama sesi ini**.
+Buka Katalog, Promo, Kalkulator, atau Stok melalui HTTPS ketika perangkat masih online. Aplikasi mengambil snapshot publik dari `/api/catalog` dan menyimpan produk, tier harga, program promo, serta stok gudang ke IndexedDB. Bar di bawah header menampilkan waktu snapshot dalam WIB. Tombol **Simpan / Update Offline** mengambil data terbaru. Jika browser membatasi penyimpanan, bar menampilkan **Tersedia selama sesi ini**.
 
-Pada build produksi, service worker menyiapkan ketiga halaman sales beserta asetnya saat kunjungan pertama. Setelah sinkronisasi dan pemasangan service worker selesai, halaman dapat dibuka ulang tanpa internet, termasuk tautan langsung `/kalkulator?sku=...`. Foto yang pernah dimuat dari bucket publik product-images disimpan hingga 150 gambar. Harga dan syarat promo dari snapshot tetap diperiksa terhadap tanggal WIB perangkat. Hubungkan kembali ke internet untuk mengambil perubahan harga atau program baru.
+Pada build produksi, service worker menyiapkan keempat halaman sales beserta asetnya saat kunjungan pertama. Setelah sinkronisasi dan pemasangan service worker selesai, halaman dapat dibuka ulang tanpa internet, termasuk tautan langsung `/kalkulator?sku=...`. Foto yang pernah dimuat dari bucket publik product-images disimpan hingga 150 gambar. Harga dan syarat promo dari snapshot tetap diperiksa terhadap tanggal WIB perangkat. Hubungkan kembali ke internet untuk mengambil perubahan harga atau program baru.
 
 Di Chrome Android, pilih **Install App** saat tersedia. Di Safari iPhone, gunakan **Bagikan → Tambah ke Layar Utama**. Untuk mencoba instalasi dan cache lokal gunakan `npm run build` dan `npm start` melalui localhost atau HTTPS. Konfigurasi Supabase dan alur admin dari Phase 3 tetap berlaku. Saat menerbitkan perubahan service worker yang mengganti isi app shell, naikkan versi cache shell di `public/sw.js`.
 
+## Stok Gudang
+
+Jalankan **supabase/phase5-stock.sql** di Supabase SQL Editor setelah **supabase/phase3-admin.sql** dan sebelum deploy Phase 5. Migrasi ini bisa dijalankan ulang. Stok dapat dibaca oleh pengunjung publik dan hanya dapat diganti melalui RPC oleh admin katalog.
+
+Di **Admin → Update Stok**, pilih atau tarik file ONHAND ERP `.xls` atau `.xlsx`. Header dicari di sheet pertama. Periksa jumlah SKU, ringkasan brand, dan daftar error pada preview. **Simpan & Ganti Stok Gudang** mengganti seluruh stok dalam satu transaksi dan menambahkan entri `[STOK]` pada riwayat sync. SKU yang tidak disertakan di file baru dikeluarkan dari daftar stok.
+
+Di menu **Stok**, semua SKU ERP ditampilkan, termasuk stok nol. Jumlah SKU ready menghitung item dengan stok di atas nol. Stempel WIB menunjukkan kapan workbook terakhir berhasil diimpor. Setelah 72 jam, halaman meminta sales mengonfirmasi ulang ke admin atau gudang. Perangkat yang masih memakai snapshot Phase 4 perlu sinkronisasi online pertama untuk menyimpan data stok.
+
 ## Aktivasi panel admin
 
-Pada proyek Phase 1/2, jalankan **supabase/phase3-admin.sql** di SQL Editor sebelum memakai panel. Migrasi tambahan ini dapat dijalankan ulang. Untuk proyek baru, urutannya schema.sql, pembuatan akun email/password terkonfirmasi, register-admin.sql, lalu phase3-admin.sql. Gunakan akun yang terdaftar sebagai admin. Aplikasi memakai publishable key dengan RLS dan pemeriksaan is_catalog_admin().
+Pada proyek Phase 1/2, jalankan **supabase/phase3-admin.sql** di SQL Editor sebelum memakai panel. Migrasi tambahan ini dapat dijalankan ulang. Untuk proyek baru, urutannya schema.sql, pembuatan akun email/password terkonfirmasi, register-admin.sql, lalu phase3-admin.sql dan phase5-stock.sql. Gunakan akun yang terdaftar sebagai admin. Aplikasi memakai publishable key dengan RLS dan pemeriksaan is_catalog_admin().
 
 ### Update bulanan
 
@@ -40,7 +48,7 @@ Data diambil lewat server client readonly. Pilihan filter dan tampilan disimpan 
 ## Start a fresh project
 
 1. In a new Supabase project, enable the Data API for the public schema. Run `supabase/schema.sql` once in SQL Editor. The migration is transactional and assumes the standard Supabase Auth, Storage, and database roles.
-2. Enable email/password authentication. Disable new signups and anonymous sign-ins. In Authentication → Users, create the single admin with a password and confirm the email. Run `supabase/register-admin.sql` in SQL Editor. It requires exactly one Auth user. Later users receive public catalog access only. A deleted admin loses write access automatically.
+2. Enable email/password authentication. Disable new signups and anonymous sign-ins. In Authentication → Users, create the single admin with a password and confirm the email. Run `supabase/register-admin.sql` in SQL Editor. It requires exactly one Auth user. Later users receive public catalog access only. A deleted admin loses write access automatically. Apply `supabase/phase3-admin.sql` and then `supabase/phase5-stock.sql` before deploying.
 3. In the project's Connect dialog copy the Project URL and publishable key. In the repository root set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in .env.local to those values. Set both in the hosting build and runtime environments. No service-role key is used.
 4. With Node 24, run these commands in the extracted project root.
 

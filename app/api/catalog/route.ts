@@ -1,4 +1,4 @@
-import { products, summaries } from "../../../lib/catalog";
+import { products, stockSnapshot, summaries } from "../../../lib/catalog";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
@@ -6,9 +6,13 @@ const headers = { "Cache-Control": "no-store" };
 export async function GET() {
   const updatedAt = new Date().toISOString();
   try {
-    const [items, programs] = await Promise.all([products(), summaries()]);
+    const [items, programs, stock] = await Promise.all([
+      products(),
+      summaries(),
+      stockSnapshot(),
+    ]);
     return Response.json(
-      { products: items, summaries: programs, updatedAt },
+      { products: items, summaries: programs, ...stock, updatedAt },
       { headers },
     );
   } catch {

@@ -5,10 +5,10 @@ import type { Database } from '../types'
 import { publicConfig } from './config'
 
 /** Read-only for Server Components; choose writable for Route Handlers and Server Actions. */
-export async function createClient(mode: 'readonly' | 'writable' = 'readonly') {
+export async function createClient<DB = Database>(mode: 'readonly' | 'writable' = 'readonly') {
   const jar = await cookies()
   const { url, key } = publicConfig()
-  return createServerClient<Database>(url, key, {
+  return createServerClient<DB>(url, key, {
     cookies: {
       getAll: () => jar.getAll(),
       setAll(updates) {

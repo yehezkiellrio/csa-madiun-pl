@@ -1,12 +1,12 @@
 "use client";
 import type { ComponentProps } from "react";
 
-const salesPaths = new Set(["/", "/promo", "/kalkulator"]);
+const salesPaths = new Set(["/", "/promo", "/kalkulator", "/stok"]);
 export function isSalesPath(path: string) {
   return salesPaths.has(path);
 }
 
-// The three static entry points render the same sales workspace. Switching tabs
+// The sales entry points render the same sales workspace. Switching tabs
 // locally also keeps the in-memory snapshot usable when IndexedDB is blocked.
 export default function SalesLink({
   href,

@@ -11,11 +11,13 @@ import {
   Sun,
   UserRound,
   Boxes,
+  Package,
 } from "lucide-react";
 const links = [
   { url: "/", label: "Katalog", Icon: Layers },
   { url: "/promo", label: "Promo", Icon: Tickets },
   { url: "/kalkulator", label: "Kalkulator", Icon: Calculator },
+  { url: "/stok", label: "Stok", Icon: Package },
 ];
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();

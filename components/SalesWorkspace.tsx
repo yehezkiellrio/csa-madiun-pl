@@ -7,6 +7,7 @@ import Catalog from "./Catalog";
 import Promo from "./Promo";
 import Calculator from "./Calculator";
 import OfflineBar from "./OfflineBar";
+import Stock from "./Stock";
 
 function Sales() {
   const path = usePathname();
@@ -22,36 +23,42 @@ function Sales() {
   const [initial] = useState(Date.now);
   const sequence = useRef(0);
 
-  const refresh = useCallback(async (manual: boolean) => {
-    const request = ++sequence.current;
-    setNotice("");
-    if (!navigator.onLine) {
-      setOnline(false);
-      setBusy(false);
-      if (manual) setNotice("Hubungkan ke internet untuk memperbarui.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const saved = await refreshSnapshot();
-      if (sequence.current !== request) return;
-      setStored(saved);
-      setOnline(navigator.onLine);
-      if (manual && saved.persistent) {
-        setNotice(
-          "Tersimpan · " +
-            saved.snapshot.products.length.toLocaleString("id-ID") +
-            " SKU",
-        );
+  const refresh = useCallback(
+    async (manual: boolean) => {
+      const request = ++sequence.current;
+      setNotice("");
+      if (!navigator.onLine) {
+        setOnline(false);
+        setBusy(false);
+        if (manual) setNotice("Hubungkan ke internet untuk memperbarui.");
+        return;
       }
-    } catch {
-      if (sequence.current !== request) return;
-      setOnline(false);
-      if (manual) setNotice("Update gagal. Coba lagi saat koneksi tersedia.");
-    } finally {
-      if (sequence.current === request) setBusy(false);
-    }
-  }, []);
+      setBusy(true);
+      try {
+        const saved = await refreshSnapshot();
+        if (sequence.current !== request) return;
+        setStored(saved);
+        setOnline(navigator.onLine);
+        if (manual && saved.persistent) {
+          setNotice(
+            "Tersimpan · " +
+              (path === "/stok"
+                ? (saved.snapshot.stocks?.length ?? 0)
+                : saved.snapshot.products.length
+              ).toLocaleString("id-ID") +
+              " SKU",
+          );
+        }
+      } catch {
+        if (sequence.current !== request) return;
+        setOnline(false);
+        if (manual) setNotice("Update gagal. Coba lagi saat koneksi tersedia.");
+      } finally {
+        if (sequence.current === request) setBusy(false);
+      }
+    },
+    [path],
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -110,6 +117,12 @@ function Sales() {
           p={product}
           missing={!!sku && !product}
           initial={initial}
+        />
+      ) : path === "/stok" ? (
+        <Stock
+          rows={data?.stocks}
+          meta={data?.stockMeta}
+          busy={busy || !checkedLocal}
         />
       ) : data ? (
         path === "/promo" ? (

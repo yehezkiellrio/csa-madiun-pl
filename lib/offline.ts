@@ -1,8 +1,13 @@
 import type { ProductWithTiers, PromoSummary } from "./types";
 
+import type { StockItem, StockSummary } from "./stock";
+
 export interface Snapshot {
   products: ProductWithTiers[];
   summaries: PromoSummary[];
+  // Phase 4 snapshots do not have stock fields.
+  stocks?: StockItem[];
+  stockMeta?: StockSummary | null;
   savedAt: string;
 }
 type Stored = { snapshot: Snapshot; persistent: boolean };
@@ -106,10 +111,12 @@ async function download() {
       signal: controller.signal,
     });
     if (!response.ok) throw new Error("Sinkronisasi gagal.");
-    const { products, summaries, updatedAt } = await response.json();
+    const { products, summaries, stocks, stockMeta, updatedAt } =
+      await response.json();
     if (
       !Array.isArray(products) ||
       !Array.isArray(summaries) ||
+      !Array.isArray(stocks) ||
       typeof updatedAt !== "string" ||
       !Number.isFinite(Date.parse(updatedAt))
     ) {
@@ -118,6 +125,8 @@ async function download() {
     return await save({
       products,
       summaries,
+      stocks,
+      stockMeta,
       savedAt: new Date(updatedAt).toISOString(),
     });
   } finally {

@@ -9,6 +9,7 @@ import {
 import Sync from "./Sync";
 import Photos from "./Photos";
 import Editor from "./Editor";
+import StockUpload from "./StockUpload";
 export default function Dashboard() {
   const [tab, select] = useState(0),
     [data, set] = useState<Snapshot | null>(null),
@@ -66,37 +67,46 @@ export default function Dashboard() {
         </button>
       </div>
       <div className="pills">
-        {["Sync Excel", "Foto produk", "Edit produk", "Contekan promo"].map(
-          (name, i) => (
-            <button
-              key={name}
-              disabled={busy}
-              aria-pressed={i === tab}
-              onClick={() => {
-                select(i);
-                notice("");
-              }}
-            >
-              {name}
-            </button>
-          ),
-        )}
+        {[
+          "Sync Excel",
+          "Foto produk",
+          "Edit produk",
+          "Contekan promo",
+          "Update Stok",
+        ].map((name, i) => (
+          <button
+            key={name}
+            disabled={busy}
+            aria-pressed={i === tab}
+            onClick={() => {
+              select(i);
+              notice("");
+              if (i === 0 && tab !== 0) void run(async () => "");
+            }}
+          >
+            {name}
+          </button>
+        ))}
       </div>
       <p role="status" aria-live="polite">
         {busy ? "Memproses…" : msg}
       </p>
-      {!busy && !data && (
+      {!busy && !data && tab !== 4 && (
         <button onClick={() => run(async () => "")}>Coba lagi</button>
       )}
       <fieldset disabled={busy} className="adminbody">
-        {props &&
+        {tab === 4 ? (
+          <StockUpload run={run} />
+        ) : (
+          props &&
           (tab === 0 ? (
             <Sync {...props} />
           ) : tab === 1 ? (
             <Photos {...props} />
           ) : (
             <Editor key={tab} {...props} promo={tab === 3} />
-          ))}
+          ))
+        )}
       </fieldset>
     </section>
   );
