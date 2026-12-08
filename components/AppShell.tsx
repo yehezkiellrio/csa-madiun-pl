@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import SalesLink, { isSalesPath } from "./SalesLink";
+import { useEffect, useState } from "react";
 import {
   Layers,
   Tickets,
@@ -19,11 +20,56 @@ const links = [
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [logo, setLogo] = useState(0);
+  const sales = isSalesPath(path);
+  useEffect(() => {
+    if (
+      !sales ||
+      process.env.NODE_ENV !== "production" ||
+      !("serviceWorker" in navigator)
+    )
+      return;
+    const workers = navigator.serviceWorker;
+    void workers.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
+    if (workers.controller) return;
+    // Images fetched before the first worker claims this tab bypass its fetch handler.
+    const earlyPhotos = new Set<string>();
+    const remember = (image: HTMLImageElement) => {
+      if (
+        image.currentSrc &&
+        new URL(image.currentSrc).pathname.startsWith(
+          "/storage/v1/object/public/product-images/",
+        )
+      ) {
+        earlyPhotos.add(image.currentSrc);
+      }
+    };
+    const loaded = (event: Event) => {
+      if (event.target instanceof HTMLImageElement) remember(event.target);
+    };
+    const claimed = () => {
+      for (const image of document.images) remember(image);
+      workers.controller?.postMessage({
+        type: "sales-photos",
+        urls: [...earlyPhotos].slice(-150),
+      });
+      document.removeEventListener("load", loaded, true);
+    };
+    document.addEventListener("load", loaded, true);
+    workers.addEventListener("controllerchange", claimed, { once: true });
+    return () => {
+      document.removeEventListener("load", loaded, true);
+      workers.removeEventListener("controllerchange", claimed);
+    };
+  }, [sales]);
   const nav = links.map(({ url, label, Icon }) => (
-    <Link key={url} href={url} aria-current={url === path ? "page" : undefined}>
+    <SalesLink
+      key={url}
+      href={url}
+      aria-current={url === path ? "page" : undefined}
+    >
       <Icon size={17} />
       {label}
-    </Link>
+    </SalesLink>
   ));
   function theme() {
     const dark = document.documentElement.classList.toggle("dark");
@@ -35,7 +81,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <>
       <header>
         <div className="bar">
-          <Link href="/" className="identity">
+          <SalesLink href="/" className="identity">
             {logo < 2 ? (
               <img
                 src={logo === 0 ? "/csa-logo.svg" : "/csa-logo.png"}
@@ -48,7 +94,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <span>
               CSA Madiun<small>Master Pricelist</small>
             </span>
-          </Link>
+          </SalesLink>
           <nav className="desktop">{nav}</nav>
           <div className="actions">
             <button
@@ -59,7 +105,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <Moon className="moon" />
               <Sun className="sun" />
             </button>
-            <Link className="icon" aria-label="Admin" href="/login">
+            <Link
+              className="icon"
+              aria-label="Admin"
+              href="/login"
+              prefetch={false}
+            >
               <UserRound />
             </Link>
           </div>

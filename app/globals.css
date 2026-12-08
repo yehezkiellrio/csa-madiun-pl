@@ -788,3 +788,54 @@ dd {
 .pick-photo:focus-within{outline:2px solid var(--blue)}
 .admin .sheet label.switch{justify-content:flex-start}
 .admin .sheet{max-height:86dvh;overflow:auto}.admin .sheetbody{display:block}
+
+.offline-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 12px;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.connection { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 650; }
+.connection::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #188654; }
+.connection.offline::before { background: #d49112; }
+.offline-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.offline-actions button, .filter-toggle {
+  color: var(--blue); background: var(--soft); border-radius: 9px; padding: 6px 10px; font-weight: 600;
+}
+.offline-actions button:disabled { opacity: .7; }
+.save-notice:empty { display: none; }
+.save-notice { color: var(--text); }
+.install-guide { background: var(--surface); border: 1px solid var(--line); padding: 20px; border-radius: 16px; max-width: min(90vw, 400px); }
+.install-guide ol { list-style: decimal; padding-left: 20px; margin: 12px 0 18px; }
+.program .secondary { margin-block: 10px; }
+.filter-toggle { display: none; }
+.loading-shell { display: grid; gap: 12px; margin-block: 16px; }
+.loading-shell span { height: 52px; border-radius: 13px; background: var(--line); animation: breathe 1.3s ease-in-out infinite alternate; }
+.loading-shell span:first-child { width: 48%; height: 22px; }
+@keyframes breathe { to { opacity: .42; } }
+@media (prefers-reduced-motion: reduce) { .loading-shell span { animation: none; } }
+@media (max-width: 680px) {
+  main:has(.offline-bar) { padding-top: 9px; }
+  .offline-bar { gap: 3px 8px; padding: 5px 8px; margin-bottom: 8px; font-size: 11px; }
+  .offline-actions { margin-left: 0; }
+  .offline-actions button { padding: 5px 7px; }
+  .hero { padding: 12px; }
+  .hero h1 { font-size: 21px; margin-bottom: 8px; }
+  .hero p, .hero .tiles, .filters .section-title { display: none; }
+  .search input { height: 41px; }
+  .filters { margin: 8px 0; padding: 9px; }
+  .filters .pills { flex-wrap: nowrap; overflow-x: auto; margin: 0 0 7px; }
+  .filters .pills button { white-space: nowrap; }
+  .filter-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; }
+  .filter-toggle span { padding: 0 5px; border-radius: 10px; background: var(--blue); color: var(--surface); }
+  .advanced-filters { display: none; }
+  .advanced-filters.expanded { display: grid; margin-top: 9px; }
+  .results { margin: 8px 0; }
+}

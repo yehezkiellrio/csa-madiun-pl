@@ -1,10 +1,10 @@
 "use client";
 import { useRef, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "./SalesLink";
 import { X, Expand, Calculator } from "lucide-react";
 import type { ProductWithTiers } from "../lib/types";
 import { getEffectiveProductPricing } from "../lib/pricing";
-import { Photo, rp, date, tierUnit, Copy } from "./shared";
+import { Photo, rp, date, tierUnit, packSuffix, Copy } from "./shared";
 export default function Detail({
   p,
   now,
@@ -27,23 +27,40 @@ export default function Detail({
     };
   }, []);
   const q = getEffectiveProductPricing(p, now);
-  const offer = [
-    "Penawaran CSA Madiun",
-    p.product_name,
-    p.brand + " · SKU " + p.sku_code,
-    "Harga " + rp(q.effectiveNett) + " / " + p.unit,
-    q.convertedUnitPrice !== null &&
-      rp(q.convertedUnitPrice) + " / " + q.convertedUnit,
-    p.data_status === "Ref. Trx" &&
-      "Referensi transaksi " + date(p.last_trx_date),
-    q.minQtyNote,
-    q.bonusNote,
+  const tiers = p.price_tiers
+    .filter((t) => t.is_active)
+    .map((t) => {
+      const unit = tierUnit(p, t);
+      const pack =
+        t.tier_converted_price ??
+        (unit !== null && p.conversion_factor
+          ? unit * p.conversion_factor
+          : null);
+      return { t, unit, pack };
+    });
+  const lines = [
+    `*${p.product_name}*`,
+    "Brand: " + p.brand,
+    (q.promoActive ? "Harga Promo: " : "Harga: ") +
+      `*${rp(q.effectiveNett)} / ${p.unit}*` +
+      packSuffix(q.convertedUnitPrice, q.convertedUnit),
+    p.packaging_info && "Kemasan: " + p.packaging_info,
+    q.minQtyNote && "Min. Order: " + q.minQtyNote,
+    q.bonusNote && "Bonus: " + q.bonusNote,
     q.promoActive &&
       p.promo_valid_until &&
-      "Promo s.d. " + date(p.promo_valid_until),
-  ]
-    .filter(Boolean)
-    .join("\n");
+      "Berlaku s.d. " + date(p.promo_valid_until),
+  ].filter(Boolean);
+  if (tiers.length) {
+    lines.push("", "*Pilihan Harga Pengambilan:*");
+    for (const { t, unit, pack } of tiers) {
+      lines.push(
+        `• ${t.tier_label}: ${unit === null ? "—" : rp(unit) + " / " + p.unit}` +
+          packSuffix(pack, p.conversion_unit),
+      );
+    }
+  }
+  const offer = lines.join("\n");
   function dismiss() {
     if (zoom) setZoom(false);
     else close();
@@ -121,7 +138,7 @@ export default function Detail({
                   .join(" · ")}
               </p>
             )}
-            {p.price_tiers.length > 0 && (
+            {tiers.length > 0 && (
               <div className="tablewrap">
                 <table>
                   <caption>Harga bertingkat</caption>
@@ -139,13 +156,7 @@ export default function Detail({
                     </tr>
                   </thead>
                   <tbody>
-                    {p.price_tiers.map((t) => {
-                      const u = tierUnit(p, t),
-                        pack =
-                          t.tier_converted_price ??
-                          (u !== null && p.conversion_factor
-                            ? u * p.conversion_factor
-                            : null);
+                    {tiers.map(({ t, unit: u, pack }) => {
                       return (
                         <tr key={t.id}>
                           <td>{t.tier_label}</td>

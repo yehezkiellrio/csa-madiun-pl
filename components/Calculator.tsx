@@ -6,8 +6,8 @@ import {
   applyCascadingDiscount,
   getEffectiveProductPricing,
 } from "../lib/pricing";
-import { Copy, num, rp, tierUnit, useClock, date } from "./shared";
-import Link from "next/link";
+import { Copy, num, rp, tierUnit, packSuffix, useClock, date } from "./shared";
+import Link from "./SalesLink";
 const parse = (s: string) =>
   /^\d+(?:[.,]\d+)?$/.test(s.trim()) ? Number(s.replace(",", ".")) : NaN;
 export default function Calculator({
@@ -61,6 +61,7 @@ export default function Calculator({
     discount: number | null;
     units: number;
     packs: number | null;
+    packPrice: number | null;
     total: number;
   } | null = null;
   let error = "";
@@ -95,6 +96,9 @@ export default function Calculator({
       const benchmark = !override && p ? p.base_pricelist : start;
       result = {
         nett,
+        packPrice: factor
+          ? (packPrice ?? new Decimal(nett).mul(factor).toNumber())
+          : null,
         units: units.toNumber(),
         packs: factor ? units.div(factor).toNumber() : null,
         total: total.toDecimalPlaces(2).toNumber(),
@@ -122,18 +126,18 @@ export default function Calculator({
           .join(" · ");
   const wa = result
     ? [
-        "Perhitungan CSA Madiun",
-        p && p.product_name + " · " + p.sku_code,
-        terms,
-        "Harga nett " + rp(result.nett) + " / " + unit,
-        "Jumlah " +
-          num(result.units) +
-          " " +
+        p && `*${p.product_name}*`,
+        t && !override && "Skema: " + t.tier_label,
+        "Harga Nett: " +
+          rp(result.nett) +
+          " / " +
           unit +
-          (result.packs !== null
-            ? " (" + num(result.packs) + " " + pack + ")"
-            : ""),
-        "Subtotal " + rp(result.total),
+          packSuffix(result.packPrice, pack),
+        "Qty: " +
+          (usePack
+            ? `${num(parse(qty))} ${pack} (${num(result.units)} ${unit})`
+            : `${num(result.units)} ${unit}`),
+        `*Total: ${rp(result.total)}*`,
       ]
         .filter(Boolean)
         .join("\n")

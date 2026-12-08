@@ -1,6 +1,14 @@
-# CSA Madiun · Master Pricelist · Phase 3
+# CSA Madiun · Master Pricelist · Phase 4
 
 Katalog publik tersedia di `/`, program brand di `/promo`, dan kalkulator di `/kalkulator`. Admin masuk melalui `/login` dan mengelola katalog di `/admin`.
+
+## Katalog offline di HP
+
+Buka Katalog, Promo, atau Kalkulator melalui HTTPS ketika perangkat masih online. Aplikasi mengambil snapshot publik dari `/api/catalog` dan menyimpan produk, tier harga, serta program promo ke IndexedDB. Bar di bawah header menampilkan waktu snapshot dalam WIB. Tombol **Simpan / Update Offline** mengambil data terbaru. Jika browser membatasi penyimpanan, bar menampilkan **Tersedia selama sesi ini**.
+
+Pada build produksi, service worker menyiapkan ketiga halaman sales beserta asetnya saat kunjungan pertama. Setelah sinkronisasi dan pemasangan service worker selesai, halaman dapat dibuka ulang tanpa internet, termasuk tautan langsung `/kalkulator?sku=...`. Foto yang pernah dimuat dari bucket publik product-images disimpan hingga 150 gambar. Harga dan syarat promo dari snapshot tetap diperiksa terhadap tanggal WIB perangkat. Hubungkan kembali ke internet untuk mengambil perubahan harga atau program baru.
+
+Di Chrome Android, pilih **Install App** saat tersedia. Di Safari iPhone, gunakan **Bagikan → Tambah ke Layar Utama**. Untuk mencoba instalasi dan cache lokal gunakan `npm run build` dan `npm start` melalui localhost atau HTTPS. Konfigurasi Supabase dan alur admin dari Phase 3 tetap berlaku. Saat menerbitkan perubahan service worker yang mengganti isi app shell, naikkan versi cache shell di `public/sw.js`.
 
 ## Aktivasi panel admin
 

@@ -1,0 +1,141 @@
+"use client";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import Loading from "../app/loading";
+import { readSnapshot, refreshSnapshot, type Snapshot } from "../lib/offline";
+import Catalog from "./Catalog";
+import Promo from "./Promo";
+import Calculator from "./Calculator";
+import OfflineBar from "./OfflineBar";
+
+function Sales() {
+  const path = usePathname();
+  const sku = useSearchParams().get("sku");
+  const [stored, setStored] = useState<{
+    snapshot: Snapshot;
+    persistent: boolean;
+  } | null>(null);
+  const [online, setOnline] = useState(true);
+  const [checkedLocal, setCheckedLocal] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const [notice, setNotice] = useState("");
+  const [initial] = useState(Date.now);
+  const sequence = useRef(0);
+
+  const refresh = useCallback(async (manual: boolean) => {
+    const request = ++sequence.current;
+    setNotice("");
+    if (!navigator.onLine) {
+      setOnline(false);
+      setBusy(false);
+      if (manual) setNotice("Hubungkan ke internet untuk memperbarui.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const saved = await refreshSnapshot();
+      if (sequence.current !== request) return;
+      setStored(saved);
+      setOnline(navigator.onLine);
+      if (manual && saved.persistent) {
+        setNotice(
+          "Tersimpan · " +
+            saved.snapshot.products.length.toLocaleString("id-ID") +
+            " SKU",
+        );
+      }
+    } catch {
+      if (sequence.current !== request) return;
+      setOnline(false);
+      if (manual) setNotice("Update gagal. Coba lagi saat koneksi tersedia.");
+    } finally {
+      if (sequence.current === request) setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    void readSnapshot().then((local) => {
+      if (!mounted) return;
+      setCheckedLocal(true);
+      if (local)
+        setStored((current) =>
+          current && current.snapshot.savedAt >= local.snapshot.savedAt
+            ? current
+            : local,
+        );
+    });
+    const reconnect = () => void refresh(false);
+    const disconnect = () => {
+      ++sequence.current;
+      setOnline(false);
+      setBusy(false);
+      setNotice("");
+    };
+    reconnect();
+    window.addEventListener("online", reconnect);
+    window.addEventListener("offline", disconnect);
+    return () => {
+      mounted = false;
+      ++sequence.current;
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("offline", disconnect);
+    };
+  }, [path, sku, refresh]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 4500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const data = stored?.snapshot;
+  const product =
+    path === "/kalkulator" && sku
+      ? data?.products.find((p) => p.sku_code === sku)
+      : undefined;
+  return (
+    <>
+      <OfflineBar
+        online={online}
+        busy={busy}
+        savedAt={data?.savedAt}
+        persistent={stored?.persistent}
+        notice={notice}
+        update={() => void refresh(true)}
+      />
+      {path === "/kalkulator" && (!sku || data || (!busy && checkedLocal)) ? (
+        <Calculator
+          key={sku || "manual"}
+          p={product}
+          missing={!!sku && !product}
+          initial={initial}
+        />
+      ) : data ? (
+        path === "/promo" ? (
+          <Promo rows={data.summaries} initial={initial} />
+        ) : (
+          <Catalog rows={data.products} initial={initial} />
+        )
+      ) : busy || !checkedLocal ? (
+        <Loading />
+      ) : (
+        <section className="panel" role="status">
+          <h2>Belum ada katalog offline</h2>
+          <p>
+            Hubungkan perangkat ke internet, lalu pilih Simpan / Update Offline
+            untuk mengunduh katalog pertama.
+          </p>
+        </section>
+      )}
+    </>
+  );
+}
+
+export default function SalesWorkspace() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Sales />
+    </Suspense>
+  );
+}

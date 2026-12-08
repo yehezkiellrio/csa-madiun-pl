@@ -17,19 +17,28 @@ export const date = (s: string | null) =>
       })
     : "—";
 export const divs = ["Semua", "D1", "D2", "D3", "Lain"];
+const wibDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
 export function useClock(initial: number) {
-  const [now, set] = useState(initial);
+  const [now, set] = useState(() => new Date(initial));
   useEffect(() => {
-    const update = () => set(Date.now());
+    let day = wibDay.format(initial);
+    const update = () => {
+      const current = new Date();
+      const today = wibDay.format(current);
+      if (today !== day) {
+        day = today;
+        set(current);
+      }
+    };
     update();
-    const id = setInterval(update, 15000);
+    const id = setInterval(update, 60000);
     document.addEventListener("visibilitychange", update);
     return () => {
       clearInterval(id);
       document.removeEventListener("visibilitychange", update);
     };
-  }, []);
-  return new Date(now);
+  }, [initial]);
+  return now;
 }
 export function tierUnit(p: Product, t: PriceTier) {
   return (
@@ -41,6 +50,10 @@ export function tierUnit(p: Product, t: PriceTier) {
         : null)
   );
 }
+export function packSuffix(price: number | null, unit: string | null) {
+  return price !== null && unit ? " (" + rp(price) + " / " + unit + ")" : "";
+}
+
 export function photo(path: string | null) {
   if (!path) return "";
   if (/^https?:\/\//i.test(path)) return path;
