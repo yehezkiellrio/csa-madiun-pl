@@ -8,6 +8,7 @@ import {
 } from "../lib/pricing";
 import { Copy, num, rp, tierUnit, packSuffix, useClock, date } from "./shared";
 import Link from "./SalesLink";
+import { AddToQuote } from "./QuoteState";
 const parse = (s: string) =>
   /^\d+(?:[.,]\d+)?$/.test(s.trim()) ? Number(s.replace(",", ".")) : NaN;
 export default function Calculator({
@@ -259,6 +260,18 @@ export default function Calculator({
           <p>Subtotal</p>
           <h2 className="total">{result ? rp(result.total) : "—"}</h2>
           {result && <Copy value={wa} label="Copy Hitungan WA" />}
+          {p && result && (
+            <AddToQuote
+              label="+ Ke Penawaran"
+              item={{
+                sku_code: p.sku_code,
+                tier_id: t?.id ?? null,
+                qty: parse(qty),
+                unit_mode: usePack ? "pack" : "base",
+                custom_nett: override ? result.nett : null,
+              }}
+            />
+          )}
         </section>
       </div>
     </>

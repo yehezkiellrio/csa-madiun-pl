@@ -1,6 +1,6 @@
 "use client";
 import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Camera, Search } from "lucide-react";
 import {
   stockNameOrder,
   stockNumber,
@@ -8,6 +8,10 @@ import {
   type StockItem,
   type StockSummary,
 } from "../lib/stock";
+
+import type { ProductWithTiers } from "../lib/types";
+import { buildStockMatcher, stockSearch } from "../lib/stock-match";
+import SalesLink from "./SalesLink";
 
 const pageSize = 50;
 const staleAfter = 72 * 60 * 60 * 1000;
@@ -50,36 +54,57 @@ function useStale(timestamp?: string) {
 const StockCards = memo(function StockCards({
   rows,
   limit,
+  match,
 }: {
   rows: StockItem[];
   limit: number;
+  match: ReturnType<typeof buildStockMatcher>;
 }) {
   return (
     <ul className="stock-cards">
-      {rows.slice(0, limit).map((row) => (
-        <li className="stock-card" key={row.stock_code}>
-          <div className="stock-item">
-            <span className="meta">{row.brand_name}</span>
-            <h3>{row.stock_name}</h3>
-            <span className="meta">
-              {row.stock_code} · {row.pack_name}
-            </span>
-          </div>
-          <div className={"stock-quantity" + (row.onhand <= 5 ? " thin" : "")}>
-            <strong>{stockNumber.format(row.onhand)}</strong>
-            <small>{row.pack_name}</small>
-          </div>
-        </li>
-      ))}
+      {rows.slice(0, limit).map((row) => {
+        const matched = match(row);
+        const href = matched
+          ? "/?sku=" + encodeURIComponent(matched.sku_code)
+          : "/?q=" + encodeURIComponent(stockSearch(row));
+        return (
+          <li className="stock-card" key={row.stock_code}>
+            <div className="stock-item">
+              <span className="meta">{row.brand_name}</span>
+              <h3>{row.stock_name}</h3>
+              <span className="meta">
+                {row.stock_code} · {row.pack_name}
+              </span>
+              <SalesLink
+                className={"stock-link" + (matched ? " match" : "")}
+                href={href}
+              >
+                {matched?.image_path && (
+                  <Camera size={14} aria-label="Ada foto" />
+                )}
+                {matched ? "Lihat di Katalog" : "Cari di Katalog"}
+              </SalesLink>
+            </div>
+            <div
+              className={"stock-quantity" + (row.onhand <= 5 ? " thin" : "")}
+            >
+              <strong>{stockNumber.format(row.onhand)}</strong>
+              <small>{row.pack_name}</small>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 });
 
 export default function Stock({
+  products,
   rows,
   meta,
   busy,
 }: {
+  products?: ProductWithTiers[];
   rows?: StockItem[];
   meta?: StockSummary | null;
   busy: boolean;
@@ -90,6 +115,7 @@ export default function Stock({
   const [order, setOrder] = useState<Sort>("name");
   const [limit, setLimit] = useState(pageSize);
   const search = useDeferredValue(query);
+  const match = useMemo(() => buildStockMatcher(products), [products]);
   const stale = useStale(meta?.updated_at);
 
   useEffect(() => {
@@ -215,7 +241,7 @@ export default function Stock({
             {stockNumber.format(filtered.length)} barang
           </p>
           {filtered.length ? (
-            <StockCards rows={filtered} limit={limit} />
+            <StockCards rows={filtered} limit={limit} match={match} />
           ) : (
             <p className="panel">Barang tidak ditemukan.</p>
           )}

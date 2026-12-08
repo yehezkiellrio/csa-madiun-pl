@@ -5,6 +5,8 @@ import { X, Expand, Calculator } from "lucide-react";
 import type { ProductWithTiers } from "../lib/types";
 import { getEffectiveProductPricing } from "../lib/pricing";
 import { Photo, rp, date, tierUnit, packSuffix, Copy } from "./shared";
+import { AddToQuote } from "./QuoteState";
+
 export default function Detail({
   p,
   now,
@@ -180,6 +182,15 @@ export default function Detail({
                 Hitung di Kalkulator
               </Link>
               <Copy label="Copy Penawaran WA" value={offer} />
+              <AddToQuote
+                item={{
+                  sku_code: p.sku_code,
+                  tier_id: null,
+                  qty: 1,
+                  unit_mode: "base",
+                }}
+                label="+ Penawaran"
+              />
             </div>
           </>
         )}

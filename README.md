@@ -1,4 +1,4 @@
-# CSA Madiun · Master Pricelist · Phase 5
+# CSA Madiun · Master Pricelist · Phase 6
 
 Katalog publik tersedia di `/`, program brand di `/promo`, kalkulator di `/kalkulator`, dan stok gudang di `/stok`. Admin masuk melalui `/login` dan mengelola katalog di `/admin`.
 
@@ -9,6 +9,15 @@ Buka Katalog, Promo, Kalkulator, atau Stok melalui HTTPS ketika perangkat masih 
 Pada build produksi, service worker menyiapkan keempat halaman sales beserta asetnya saat kunjungan pertama. Setelah sinkronisasi dan pemasangan service worker selesai, halaman dapat dibuka ulang tanpa internet, termasuk tautan langsung `/kalkulator?sku=...`. Foto yang pernah dimuat dari bucket publik product-images disimpan hingga 150 gambar. Harga dan syarat promo dari snapshot tetap diperiksa terhadap tanggal WIB perangkat. Hubungkan kembali ke internet untuk mengambil perubahan harga atau program baru.
 
 Di Chrome Android, pilih **Install App** saat tersedia. Di Safari iPhone, gunakan **Bagikan → Tambah ke Layar Utama**. Untuk mencoba instalasi dan cache lokal gunakan `npm run build` dan `npm start` melalui localhost atau HTTPS. Konfigurasi Supabase dan alur admin dari Phase 3 tetap berlaku. Saat menerbitkan perubahan service worker yang mengganti isi app shell, naikkan versi cache shell di `public/sw.js`.
+
+## Penawaran dan PDF
+
+- Dari menu **Stok**, pilih **Lihat di Katalog** untuk membuka hasil pencocokan kode yang unik. Pilih **Cari di Katalog** jika kode belum cocok atau memiliki beberapa kandidat.
+- Tambahkan produk dari detail katalog atau kalkulator. Buka keranjang melalui ikon di Katalog atau tombol mengambang. Keranjang dan profil sales disimpan di browser. Periksa ulang item jika produk, tier, atau satuan kemasan sudah berubah pada snapshot terbaru.
+- Pilih **Export PDF** untuk membuat brosur foto atau pricelist dari produk hasil filter. Brosur memuat hingga 40 produk dan pricelist hingga 200. Harga tier hanya ditampilkan jika dipilih. Keranjang menyediakan **Copy Rekap WA** dan **Export Penawaran PDF**.
+- Saat online, gunakan **Simpan / Update Offline** setelah service worker aktif untuk menyimpan data dan modul PDF. Foto Supabase yang sudah tersimpan bisa dipakai offline. PDF tetap bisa dibuat dengan inisial brand saat foto gagal dimuat.
+
+Gunakan `npm ci` dengan skrip instalasi aktif. Lockfile mengecualikan renderer HTML opsional dari jsPDF, dan skrip instalasi menonaktifkan impor renderer tersebut untuk Webpack. PDF dibuat dengan fitur gambar dan teks native jsPDF.
 
 ## Stok Gudang
 

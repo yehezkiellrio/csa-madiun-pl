@@ -1,6 +1,6 @@
 /* Public sales shell only. Auth, API, RSC and mutation requests pass through. */
 const PREFIX = "csa-sales-";
-const SHELL = PREFIX + "shell-v5.0";
+const SHELL = PREFIX + "shell-v6.0";
 const IMAGES = PREFIX + "photos-v1";
 const routes = ["/", "/promo", "/kalkulator", "/stok"];
 const requiredArtwork = [
@@ -114,7 +114,7 @@ function storeImage(cache, request, response) {
 async function asset(request, image) {
   const cache = await caches.open(image ? IMAGES : SHELL).catch(() => null);
   const hit = cache && (await cache.match(request, { ignoreVary: !image }));
-  if (hit) return hit;
+  if (hit && !(request.mode === "cors" && hit.type === "opaque")) return hit;
   // Supabase public images support CORS. Readable responses avoid the large
   // per-object quota padding browsers assign to opaque cross-origin images.
   const crossOriginPhoto =
@@ -183,7 +183,11 @@ self.addEventListener("fetch", (event) => {
     return;
   const url = new URL(request.url);
   if (url.searchParams.has("_rsc")) return;
-  if (request.destination === "image" && url.pathname.startsWith(bucket)) {
+  if (
+    url.pathname.startsWith(bucket) &&
+    (request.destination === "image" ||
+      (request.mode === "cors" && request.credentials === "omit"))
+  ) {
     event.respondWith(asset(request, true));
     return;
   }

@@ -8,10 +8,15 @@ import Promo from "./Promo";
 import Calculator from "./Calculator";
 import OfflineBar from "./OfflineBar";
 import Stock from "./Stock";
+import { QuoteProvider } from "./QuoteState";
+import { QuoteAccess } from "./QuoteDrawer";
 
 function Sales() {
   const path = usePathname();
-  const sku = useSearchParams().get("sku");
+  const query = useSearchParams();
+  const sku = path === "/kalkulator" ? query.get("sku") : null;
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const openQuote = useCallback(() => setQuoteOpen(true), []);
   const [stored, setStored] = useState<{
     snapshot: Snapshot;
     persistent: boolean;
@@ -40,13 +45,23 @@ function Sales() {
         setStored(saved);
         setOnline(navigator.onLine);
         if (manual && saved.persistent) {
+          let pdfNotice = "";
+          if (navigator.serviceWorker?.controller) {
+            try {
+              // An explicit offline save also fetches the same lazy chunks
+              // used by the export buttons under the production worker.
+              await import(/* webpackChunkName: "pdf-engine" */ "jspdf");
+            } catch {
+              pdfNotice = " · Modul PDF belum tersimpan";
+            }
+          }
+          if (sequence.current !== request) return;
+          const count =
+            path === "/stok"
+              ? (saved.snapshot.stocks?.length ?? 0)
+              : saved.snapshot.products.length;
           setNotice(
-            "Tersimpan · " +
-              (path === "/stok"
-                ? (saved.snapshot.stocks?.length ?? 0)
-                : saved.snapshot.products.length
-              ).toLocaleString("id-ID") +
-              " SKU",
+            "Tersimpan · " + count.toLocaleString("id-ID") + " SKU" + pdfNotice,
           );
         }
       } catch {
@@ -102,7 +117,7 @@ function Sales() {
       ? data?.products.find((p) => p.sku_code === sku)
       : undefined;
   return (
-    <>
+    <QuoteProvider products={data?.products} initial={initial} open={openQuote}>
       <OfflineBar
         online={online}
         busy={busy}
@@ -120,6 +135,7 @@ function Sales() {
         />
       ) : path === "/stok" ? (
         <Stock
+          products={data?.products}
           rows={data?.stocks}
           meta={data?.stockMeta}
           busy={busy || !checkedLocal}
@@ -141,7 +157,8 @@ function Sales() {
           </p>
         </section>
       )}
-    </>
+      <QuoteAccess open={quoteOpen} close={() => setQuoteOpen(false)} />
+    </QuoteProvider>
   );
 }
 

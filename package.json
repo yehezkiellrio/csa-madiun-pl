@@ -10,13 +10,15 @@
     "build": "next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts",
+    "postinstall": "node scripts/disable-unused-jspdf-html.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.0",
     "@supabase/supabase-js": "^2.100.0",
     "browser-image-compression": "^2.0.2",
     "decimal.js": "^10.5.0",
+    "jspdf": "4.2.1",
     "lucide-react": "^1.88.0",
     "next": "^16.0.0",
     "react": "^19.2.0",

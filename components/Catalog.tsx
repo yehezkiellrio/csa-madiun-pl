@@ -14,11 +14,15 @@ import {
   LayoutGrid,
   SlidersHorizontal,
   ChevronRight,
+  ShoppingCart,
+  FileDown,
 } from "lucide-react";
 import type { ProductWithTiers } from "../lib/types";
 import { getEffectiveProductPricing } from "../lib/pricing";
 import { Photo, rp, num, date, divs, useClock } from "./shared";
 import Detail from "./Detail";
+import { useQuote } from "./QuoteState";
+import CatalogPdfModal from "./CatalogPdfModal";
 
 type Priced = {
   p: ProductWithTiers;
@@ -147,15 +151,18 @@ export default function Catalog({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastWritten = useRef<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [selectedSku, selectSku] = useState("");
+  const selectedSku = get("sku");
   const select = useMemo(
-    () => (p: ProductWithTiers) => selectSku(p.sku_code),
+    () => (p: ProductWithTiers) => updateUrl({ sku: p.sku_code }),
     [],
   );
   const selected = useMemo(
-    () => (selectedSku ? rows.find((p) => p.sku_code === selectedSku) : null),
+    () =>
+      selectedSku ? rows.find((p) => p.sku_code === selectedSku) : undefined,
     [rows, selectedSku],
   );
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const { open: openQuote } = useQuote();
   const [limit, setLimit] = useState(40);
   useEffect(() => {
     if (lastWritten.current !== search) {
@@ -228,21 +235,35 @@ export default function Catalog({
     () => options(byBrand.map(({ p }) => p.category)),
     [byBrand],
   );
+  const keywords = useMemo(
+    () => deferred.split(/\s+/).filter(Boolean),
+    [deferred],
+  );
   const list = useMemo(
     () =>
       byBrand.filter(
         ({ p, q, terms }) =>
           (!cat || cat === p.category) &&
-          (!deferred || terms.some((term) => term.includes(deferred))) &&
+          keywords.every((word) => terms.some((term) => term.includes(word))) &&
           (!promo || q.promoActive) &&
           (!status ||
             (status === "Promo Aktif"
               ? q.promoActive
               : status === p.data_status)),
       ),
-    [byBrand, cat, deferred, promo, status],
+    [byBrand, cat, keywords, promo, status],
   );
   const active = [brand, cat, status, promo].filter(Boolean).length;
+  const pdfTitle = [
+    "Katalog",
+    brand,
+    cat,
+    div,
+    promo ? "Promo" : status,
+    draft.trim(),
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <>
       <section className="hero">
@@ -340,25 +361,43 @@ export default function Catalog({
         <h2>
           Produk <small>{list.length}</small>
         </h2>
-        <div className="segments">
-          {(
-            [
-              [false, List, "List ringkas"],
-              [true, LayoutGrid, "Grid foto"],
-            ] as const
-          ).map(([v, I, title]) => {
-            const Icon = I;
-            return (
-              <button
-                key={String(title)}
-                aria-label={String(title)}
-                aria-pressed={v === grid}
-                onClick={() => update({ view: v ? "grid" : "" })}
-              >
-                <Icon size={17} />
-              </button>
-            );
-          })}
+        <div className="catalog-tools">
+          <button
+            type="button"
+            className="secondary"
+            disabled={!list.length}
+            onClick={() => setPdfOpen(true)}
+          >
+            <FileDown size={16} aria-hidden="true" /> Export PDF
+          </button>
+          <button
+            type="button"
+            className="icon"
+            aria-label="Buka keranjang penawaran"
+            onClick={openQuote}
+          >
+            <ShoppingCart size={18} />
+          </button>
+          <div className="segments">
+            {(
+              [
+                [false, List, "List ringkas"],
+                [true, LayoutGrid, "Grid foto"],
+              ] as const
+            ).map(([v, I, title]) => {
+              const Icon = I;
+              return (
+                <button
+                  key={String(title)}
+                  aria-label={String(title)}
+                  aria-pressed={v === grid}
+                  onClick={() => update({ view: v ? "grid" : "" })}
+                >
+                  <Icon size={17} />
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
       <ProductCards list={list} grid={grid} limit={limit} select={select} />
@@ -387,8 +426,20 @@ export default function Catalog({
           Tampilkan lebih banyak
         </button>
       )}
+      {pdfOpen && (
+        <CatalogPdfModal
+          list={list}
+          title={pdfTitle}
+          close={() => setPdfOpen(false)}
+        />
+      )}
       {selected && (
-        <Detail p={selected} now={now} close={() => selectSku("")} />
+        <Detail
+          key={selected.sku_code}
+          p={selected}
+          now={now}
+          close={() => updateUrl({ sku: "" })}
+        />
       )}
     </>
   );
