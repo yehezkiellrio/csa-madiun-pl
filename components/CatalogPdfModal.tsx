@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   pdfFilename,
   renderCatalog,
@@ -25,6 +25,7 @@ export default function CatalogPdfModal({
   const [layout, setLayout] = useState<CatalogLayout>("photos");
   const [noPrices, setNoPrices] = useState(false);
   const [tiers, setTiers] = useState(false);
+  const [onlyWithPhoto, setOnlyWithPhoto] = useState(false);
   const [heading, setHeading] = useState(title);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -33,13 +34,25 @@ export default function CatalogPdfModal({
     file: File;
     list: CatalogPdfItem[];
   } | null>(null);
+  const withPhoto = useMemo(
+    () => list.filter(({ p }) => Boolean(p.image_path?.trim())),
+    [list],
+  );
+  const exportList = onlyWithPhoto ? withPhoto : list;
   const max = layout === "photos" ? 40 : 200;
-  const settings = JSON.stringify([layout, noPrices, tiers, heading, profile]);
+  const settings = JSON.stringify([
+    layout,
+    noPrices,
+    tiers,
+    onlyWithPhoto,
+    heading,
+    profile,
+  ]);
   const file =
     result?.key === settings && result.list === list ? result.file : null;
 
   async function generate() {
-    if (status || !list.length) return;
+    if (status || !exportList.length) return;
     setResult(null);
     setError("");
     setStatus("Menyiapkan PDF…");
@@ -53,9 +66,9 @@ export default function CatalogPdfModal({
         format: "a4",
         compress: true,
       });
-      const items = list.slice(0, max);
+      const items = exportList.slice(0, max);
       const publicTitle =
-        list.reduce((value, { p }) => customerText(value, p), heading) ||
+        items.reduce((value, { p }) => customerText(value, p), heading) ||
         "Katalog";
       await renderCatalog(doc, {
         title: publicTitle,
@@ -112,6 +125,14 @@ export default function CatalogPdfModal({
           <label className="switch">
             <input
               type="checkbox"
+              checked={onlyWithPhoto}
+              onChange={(e) => setOnlyWithPhoto(e.target.checked)}
+            />{" "}
+            Hanya yang Ada Foto ({withPhoto.length.toLocaleString("id-ID")})
+          </label>
+          <label className="switch">
+            <input
+              type="checkbox"
               checked={noPrices}
               onChange={(e) => {
                 setNoPrices(e.target.checked);
@@ -132,17 +153,23 @@ export default function CatalogPdfModal({
         </div>
         <SalesProfileFields />
       </fieldset>
-      {list.length > max ? (
+      {!exportList.length ? (
         <p className="stock-warning">
-          Filter memuat {list.length.toLocaleString("id-ID")} produk. Cetak{" "}
-          {max} produk pertama
+          {onlyWithPhoto
+            ? "Belum ada produk berfoto di filter katalog ini."
+            : "Belum ada produk untuk diekspor."}
+        </p>
+      ) : exportList.length > max ? (
+        <p className="stock-warning">
+          Filter memuat {exportList.length.toLocaleString("id-ID")} produk.
+          Cetak {max} produk pertama
           {layout === "photos"
             ? ", pilih layout tabel, atau persempit filter per brand."
             : " atau persempit filter per brand."}
         </p>
       ) : (
         <p>
-          {list.length.toLocaleString("id-ID")} produk sesuai filter katalog.
+          {exportList.length.toLocaleString("id-ID")} produk siap diekspor.
         </p>
       )}
       {status && (
@@ -157,10 +184,12 @@ export default function CatalogPdfModal({
         <button
           className="primary"
           type="button"
-          disabled={!!status || !list.length}
+          disabled={!!status || !exportList.length}
           onClick={() => void generate()}
         >
-          {list.length > max ? `Buat PDF · ${max} produk pertama` : "Buat PDF"}
+          {exportList.length > max
+            ? `Buat PDF · ${max} produk pertama`
+            : "Buat PDF"}
         </button>
       )}
     </SalesDialog>
